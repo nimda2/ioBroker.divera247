@@ -419,6 +419,11 @@ class Divera247 extends utils.Adapter {
 				if (content.success && this.config.enableResponses) {
 					await this.processAlarmResponses(content.data && content.data.alarm, content.data && content.data.cluster);
 				}
+
+				// Vehicle status (FMS) from the same pull/all response
+				if (content.success) {
+					await this.processVehicles(content.data && content.data.cluster);
+				}
 			}
 		).catch(
 			(error) => {
@@ -723,6 +728,42 @@ class Divera247 extends utils.Adapter {
 			native: {}
 		});
 		this.setStateChangedAsync('responses.recipients', { val: recipients, ack: true });
+	}
+
+	/**
+	 * Writes the FMS status of every vehicle of the unit to vehicles.<id>.* (only on real changes).
+	 * Divera sends the status id 10 for FMS status 0. Errors are only logged, they must never disturb the alarm.
+	 *
+	 * @param {{vehicle?: Object<string, {name?: string, shortname?: string, fmsstatus_id?: number, fmsstatus_ts?: number}>}} [cluster]
+	 */
+	async processVehicles(cluster) {
+		try {
+			const vehicles = Object.entries((cluster && cluster.vehicle) || {});
+			if (!vehicles.length) {
+				return;
+			}
+			await this.setObjectNotExistsAsync('vehicles', { type: 'channel', common: { name: 'Fahrzeuge' }, native: {} });
+			for (const [id, vehicle] of vehicles) {
+				const base = 'vehicles.' + this.sanitizeId(id);
+				await this.setObjectNotExistsAsync(base, { type: 'channel', common: { name: vehicle.name || id }, native: {} });
+				const statusId = Number(vehicle.fmsstatus_id);
+				for (const [key, name, type, role, val] of [
+					['name', 'Funkrufname', 'string', 'text', vehicle.name || ''],
+					['shortname', 'Fahrzeugtyp', 'string', 'text', vehicle.shortname || ''],
+					['status', 'FMS-Status', 'number', 'value', statusId >= 1 ? statusId % 10 : null],
+					['since', 'Status seit', 'number', 'value.time', vehicle.fmsstatus_ts ? vehicle.fmsstatus_ts * 1000 : null],
+				]) {
+					await this.setObjectNotExistsAsync(base + '.' + key, {
+						type: 'state',
+						common: { name: String(name), type: /** @type {ioBroker.CommonType} */ (type), role: String(role), read: true, write: false },
+						native: {}
+					});
+					await this.setStateChangedAsync(base + '.' + key, { val, ack: true });
+				}
+			}
+		} catch (error) {
+			this.log.warn('vehicle status not processed: ' + (error && error.message));
+		}
 	}
 
 	// Is called when adapter shuts down
