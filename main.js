@@ -623,7 +623,54 @@ class Divera247 extends utils.Adapter {
 				this.setStateChangedAsync(base + '.' + sel.key, { val: counts[sid].quals[sel.id], ack: true });
 			}
 		}
+		await this.processMembers(consumer, memberStatus, statuses);
 		this.log.debug('availability updated for ' + statusSorting.length + ' states and ' + selected.length + ' qualifications');
+	}
+
+	/**
+	 * Writes the status of every member as JSON to availability.members, only on real changes.
+	 * "since" comes from Divera; without a timestamp it is the moment the adapter saw the change.
+	 * Errors are only logged, they must never disturb the alarm.
+	 *
+	 * @param {Record<string, any>} consumer
+	 * @param {Record<string, any>} memberStatus
+	 * @param {Record<string, any>} statuses
+	 */
+	async processMembers(consumer, memberStatus, statuses) {
+		try {
+			if (!this.members) {
+				const old = await this.getStateAsync('availability.members');
+				this.members = new Map(JSON.parse(String((old && old.val) || '[]')).map((m) => [m.name, m]));
+				this.log.info('availability.members: fields per member from Divera: ' + Object.keys(Object.values(memberStatus)[0] || {}).join(', '));
+			}
+			const list = [];
+			for (const [mid, person] of Object.entries(consumer)) {
+				const entry = memberStatus[mid];
+				const st = entry && statuses[entry.status];
+				const name = [person.firstname, person.lastname].filter(Boolean).join(' ');
+				if (!st || !name) {
+					continue;
+				}
+				const status = this.sanitizeId(st.name) || ('status_' + entry.status);
+				const ts = Number(entry.ts);
+				const old = this.members.get(name);
+				let since = ts ? (ts < 1e12 ? ts * 1000 : ts) : null;
+				if (!since && old) {
+					since = old.status === status ? old.since : Date.now();
+				}
+				list.push({ name, status, since });
+			}
+			list.sort((a, b) => a.name.localeCompare(b.name, 'de'));
+			this.members = new Map(list.map((m) => [m.name, m]));
+			await this.setObjectNotExistsAsync('availability.members', {
+				type: 'state',
+				common: { name: 'Status je Person (JSON)', type: 'string', role: 'json', read: true, write: false },
+				native: {}
+			});
+			await this.setStateChangedAsync('availability.members', { val: JSON.stringify(list), ack: true });
+		} catch (error) {
+			this.log.warn('availability.members not processed: ' + (error && error.message));
+		}
 	}
 
 	/**
