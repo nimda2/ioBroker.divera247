@@ -1,8 +1,12 @@
 {
   "common": {
     "name": "divera247",
-    "version": "0.6.0",
+    "version": "0.6.1",
     "news": {
+      "0.6.1": {
+        "en": "availability.members is written on every poll, so its timestamp shows that it is current",
+        "de": "availability.members wird bei jedem Abruf geschrieben, der Zeitstempel zeigt, dass die Liste aktuell ist"
+      },
       "0.6.0": {
         "en": "New: status of every member as JSON in availability.members (needs the availability option)",
         "de": "Neu: Status je Person als JSON in availability.members (braucht die Option Personalverfügbarkeit)"
@@ -78,10 +82,6 @@
       "0.1.2": {
         "en": "added alarmed vehicles datapointg",
         "de": "Datenpunkt für alarmierte Fahrzeuge hinzugefügt"
-      },
-      "0.1.1": {
-        "en": "small changes - wording",
-        "de": "Kleine Änderungen in Bezeichnungen"
       }
     },
     "titleLang": {

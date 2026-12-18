@@ -628,7 +628,8 @@ class Divera247 extends utils.Adapter {
 	}
 
 	/**
-	 * Writes the status of every member as JSON to availability.members, only on real changes.
+	 * Writes the status of every member as JSON to availability.members, on every poll: the timestamp
+	 * tells readers that the list is alive, a stale status must never silence an alarm.
 	 * "since" comes from Divera; without a timestamp it is the moment the adapter saw the change.
 	 * Errors are only logged, they must never disturb the alarm.
 	 *
@@ -667,7 +668,7 @@ class Divera247 extends utils.Adapter {
 				common: { name: 'Status je Person (JSON)', type: 'string', role: 'json', read: true, write: false },
 				native: {}
 			});
-			await this.setStateChangedAsync('availability.members', { val: JSON.stringify(list), ack: true });
+			await this.setStateAsync('availability.members', { val: JSON.stringify(list), ack: true });
 		} catch (error) {
 			this.log.warn('availability.members not processed: ' + (error && error.message));
 		}

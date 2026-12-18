@@ -47,6 +47,9 @@ Pro Abfrageintervall erfolgt genau **ein** API-Aufruf; Alarme, Verfügbarkeit un
 
 ## Changelog
 
+### 0.6.1
+* (nimda2) `availability.members` wird bei jedem Abruf geschrieben. Am Zeitstempel sieht man, ob die Liste aktuell ist; ein veralteter Status darf keinen Alarm stumm schalten.
+
 ### 0.4.2
 * (nimda2) Eine veraltete oder gecachte API-Antwort kann einen bereits beendeten Alarm nicht mehr wiederbeleben (Divera antwortet bei Überlast aus dem Cache, erkennbar an `"cached": true`). Der Adapter sucht jetzt den neuesten wirklich offenen Alarm in der Liste statt blind den letzten Eintrag zu nehmen, und akzeptiert einen bereits beendeten Alarm nur dann wieder, wenn Divera ihn tatsächlich aktualisiert hat (neueres `ts_update`)
 
