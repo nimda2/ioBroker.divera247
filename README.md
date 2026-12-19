@@ -47,6 +47,9 @@ Pro Abfrageintervall erfolgt genau **ein** API-Aufruf; Alarme, Verfügbarkeit un
 
 ## Changelog
 
+### 0.7.0
+* (nimda2) `availability.members` nennt je Person die Qualifikationen (`quals`, Kürzel wie AGT).
+
 ### 0.6.1
 * (nimda2) `availability.members` wird bei jedem Abruf geschrieben. Am Zeitstempel sieht man, ob die Liste aktuell ist; ein veralteter Status darf keinen Alarm stumm schalten.
 

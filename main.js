@@ -623,7 +623,7 @@ class Divera247 extends utils.Adapter {
 				this.setStateChangedAsync(base + '.' + sel.key, { val: counts[sid].quals[sel.id], ack: true });
 			}
 		}
-		await this.processMembers(consumer, memberStatus, statuses);
+		await this.processMembers(consumer, memberStatus, statuses, qualDefs);
 		this.log.debug('availability updated for ' + statusSorting.length + ' states and ' + selected.length + ' qualifications');
 	}
 
@@ -636,8 +636,9 @@ class Divera247 extends utils.Adapter {
 	 * @param {Record<string, any>} consumer
 	 * @param {Record<string, any>} memberStatus
 	 * @param {Record<string, any>} statuses
+	 * @param {Record<string, any>} qualDefs
 	 */
-	async processMembers(consumer, memberStatus, statuses) {
+	async processMembers(consumer, memberStatus, statuses, qualDefs) {
 		try {
 			if (!this.members) {
 				const old = await this.getStateAsync('availability.members');
@@ -659,7 +660,9 @@ class Divera247 extends utils.Adapter {
 				if (!since && old) {
 					since = old.status === status ? old.since : Date.now();
 				}
-				list.push({ name, status, since });
+				// Short names like AGT, so that readers can filter without knowing the unit's ids
+				const quals = (person.qualifications || []).map((id) => (qualDefs[id] && (qualDefs[id].shortname || qualDefs[id].name)) || String(id));
+				list.push({ name, status, since, quals });
 			}
 			list.sort((a, b) => a.name.localeCompare(b.name, 'de'));
 			this.members = new Map(list.map((m) => [m.name, m]));
